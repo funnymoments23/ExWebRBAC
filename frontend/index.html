@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- 1. React 18 (UMD, bản development để thấy cảnh báo) -->
+    <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+
+    <!-- 2. ReactDOM 18 (cùng major version với React) -->
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+
+    <!-- 3. Babel Standalone: dịch JSX ngay trong trình duyệt -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <!-- 4. Axios: gọi HTTP -->
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <title>Quản lý Người dùng &amp; Phân quyền</title>
+</head>
+<body>
+    <div id="root"></div>
+    <script type="text/babel">
+  // ===== 1. Hằng số =====
+  const API_BASE = "http://localhost:3001/api/v1";
+  const TOKEN_KEY = "rbac_token";
+
+  // ===== 2. Token helpers =====
+  // getToken, setToken
+
+  // ===== 3. Axios instance =====
+  // const api = axios.create({ baseURL: API_BASE, timeout: 10000 });
+  const api = axios.create({baseURL: API_BASE, timeout:10000})
+  // ===== 4. Request interceptor =====
+  // gắn Authorization: Bearer
+  (async ()=>{
+    try { await api.get("/me"); }
+    catch (e) { console.log(e.status, e.code, e.message); }
+  })();
+  // ===== 5. Response interceptor =====
+  // chuẩn hoá lỗi + 401 -> xoá token + dispatch "auth:expired"
+
+  // ===== 6. Helper quyền =====
+  // can(me, perm), sameId(a, b)
+
+  // ===== 7. Render tạm (giữ đến chặng C) =====
+  ReactDOM.createRoot(document.getElementById("root")).render(<h1>RBAC OK</h1>);
+</script>
+</body>
+</html>

@@ -1,4 +1,4 @@
-const AuditLog = require("./models/AuditLog");
+const AuditLog = require("../models/AuditLog");
 
 async function logAudit(req, action, targetType, targetId, meta) {
   try {

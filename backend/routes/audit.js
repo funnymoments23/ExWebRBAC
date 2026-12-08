@@ -1,5 +1,5 @@
 const express = require("express");
-const AuditLog = require("./models/AuditLog");
+const AuditLog = require("../models/AuditLog");
 const { authenticate, requirePermission } = require("../middleware/auth");
 const { fail, detail, parsePaging, pageMeta } = require("../utils/http");
 

@@ -1,9 +1,9 @@
 const mongoose = require("mongoose")
 
 const permissionSchema = new mongoose.Schema({
-    code: {type: String, require: true, unique:true,  trim: true }, //user:read
-    resource: {type: String, require: true, trim: true}, //users
-    action: {type: String, require: true, trim: true}, //read
+    code: {type: String, required: true, unique:true,  trim: true }, //user:read
+    resource: {type: String, required: true, trim: true}, //users
+    action: {type: String, required: true, trim: true}, //read
     description: {type: String, default: ""}
 })
 

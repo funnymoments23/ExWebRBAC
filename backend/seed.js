@@ -17,6 +17,7 @@ const PERMISSIONS = [
   ["roles:delete", "Xóa vai trò"],
   ["roles:assign", "Gán / gỡ vai trò cho người dùng"],
   ["permissions:read", "Xem danh mục quyền"],
+  ["audit:read", "Xem nhật ký thao tác hệ thống"],
 ].map(([code, description]) => ({
   code,
   resource: code.split(":")[0],

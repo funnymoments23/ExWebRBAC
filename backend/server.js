@@ -43,7 +43,7 @@ app.use((err, req, res, next) => {
     );
     return fail(res, 400, "VALIDATION_ERROR", "Dữ liệu đầu vào không hợp lệ.", details);
   }
-
+  app.get("/health", (req, res) => res.json({ ok: true }));
   if (err.code === 11000) {
     // Xác định trường bị trùng từ keyPattern để trả đúng mã lỗi
     if (err.keyPattern && err.keyPattern.email)

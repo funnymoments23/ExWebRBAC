@@ -1,0 +1,26 @@
+services:
+  - type: web
+    name: rbac-api
+    runtime: node
+    plan: free
+    rootDir: backend
+    buildCommand: npm install
+    startCommand: npm start
+    autoDeploy: true
+    envVars:
+      - key: MONGODB_URI
+        sync: false          # nhập ở Dashboard khi tạo Blueprint
+      - key: JWT_SECRET
+        generateValue: true  # Render tự sinh chuỗi ngẫu nhiên
+      - key: ACCESS_TOKEN_TTL
+        value: "3600"
+      - key: CORS_ORIGINS
+        sync: false
+
+  - type: web
+    name: rbac-frontend
+    runtime: static
+    rootDir: frontend
+    buildCommand: echo skip
+    staticPublishPath: .
+    autoDeploy: true

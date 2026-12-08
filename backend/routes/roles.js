@@ -16,7 +16,7 @@ const {
   roleView,
   permissionView,
 } = require("../utils/http");
-
+const { logAudit } = require("../utils/audit");
 const router = express.Router();
 router.use(authenticate); // mọi endpoint dưới đây đều cần đăng nhập
 
@@ -156,7 +156,7 @@ router.post("/", requirePermission("roles:create"), async (req, res) => {
     description: body.description ?? null,
     permissions: codes,
   });
-
+  await logAudit(req, "role.create", "role", role._id, { code: role.code, permissions: codes });
   res
     .status(201)
     .location(`${req.baseUrl}/${role._id}`)
@@ -183,6 +183,7 @@ router.patch("/:roleId", requirePermission("roles:update"), loadRole, async (req
   if ("description" in body) req.role.description = body.description;
 
   await req.role.save(); // chạy lại validator của schema
+  await logAudit(req, "role.update", "role", req.role._id, { fields: Object.keys(body) });
 
   res.json(roleView(req.role, await countUsersWithRole(req.role._id)));
 });
@@ -211,6 +212,7 @@ router.delete("/:roleId", requirePermission("roles:delete"), loadRole, async (re
     );
 
   await req.role.deleteOne();
+  await logAudit(req, "role.delete", "role", req.role._id, { code: req.role.code });
   res.status(204).end();
 });
 
@@ -285,9 +287,12 @@ router.put(
         "PRIVILEGE_ESCALATION",
         `Không thể thêm/bớt quyền bạn không có: ${missing.join(", ")}.`
       );
-
     req.role.permissions = codes;
     await req.role.save();
+    await logAudit(req, "role.permissions.update", "role", req.role._id, {
+      added: changed.filter((c) => after.has(c)),
+      removed: changed.filter((c) => !after.has(c)),
+    });
 
     res.json(roleView(req.role, await countUsersWithRole(req.role._id)));
   }

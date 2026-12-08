@@ -16,7 +16,7 @@ const {
   userView,
   roleSummary,
 } = require("../utils/http");
-
+const { logAudit } = require("../utils/audit");
 const router = express.Router();
 router.use(authenticate); // mọi endpoint dưới đây đều cần đăng nhập
 
@@ -154,7 +154,7 @@ router.post("/", requirePermission("users:create"), async (req, res) => {
     roles: roles.map((r) => r._id),
   });
   await user.populate("roles");
-
+  await logAudit(req, "user.create", "user", user._id, { email: user.email, roleCodes: roles.map((r) => r.code) });
   res.status(201).location(`${req.baseUrl}/${user._id}`).json(userView(user));
 });
 
@@ -203,7 +203,9 @@ router.patch("/:userId", requirePermission("users:update"), loadUser, async (req
   // Chỉ gán những trường có trong body, rồi save() để validator chạy lại
   for (const k of ["fullName", "phone", "email", "status"]) if (k in body) req.target[k] = body[k];
   await req.target.save();
-
+  const action =
+    body.status === "locked" ? "user.lock" : body.status === "active" ? "user.unlock" : "user.update";
+  await logAudit(req, action, "user", req.target._id, { changes: Object.keys(body) });
   res.json(userView(req.target));
 });
 
@@ -224,7 +226,7 @@ router.delete("/:userId", requirePermission("users:delete"), loadUser, async (re
 
   req.target.status = "deleted";
   await req.target.save();
-
+  await logAudit(req, "user.delete", "user", req.target._id, { email: req.target.email });
   res.status(204).end();
 });
 
@@ -253,8 +255,8 @@ router.put(
         "PRIVILEGE_ESCALATION",
         `Không thể gán role '${req.role.code}' vì bạn không có quyền: ${missing.join(", ")}.`
       );
-
     await User.updateOne({ _id: req.target._id }, { $addToSet: { roles: req.role._id } });
+    await logAudit(req, "user.role.assign", "user", req.target._id, { roleCode: req.role.code });
     res.status(204).end();
   }
 );
@@ -291,6 +293,7 @@ router.delete(
       );
 
     await User.updateOne({ _id: req.target._id }, { $pull: { roles: req.role._id } });
+    await logAudit(req, "user.role.unassign", "user", req.target._id, { roleCode: req.role.code });
     res.status(204).end();
   }
 );

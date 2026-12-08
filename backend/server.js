@@ -26,6 +26,7 @@ app.use("/api/v1", require("./routes/auth")); // /auth/tokens, /me
 app.use("/api/v1/users", require("./routes/users"));
 app.use("/api/v1/roles", require("./routes/roles"));
 app.use("/api/v1/permissions", require("./routes/permissions"));
+app.use("/api/v1/audit-logs", require("./routes/audit"));
 
 // Health check cho Render (phải trả 2xx)
 app.get("/health", (req, res) => res.json({ ok: true }));

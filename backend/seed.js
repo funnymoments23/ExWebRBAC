@@ -82,10 +82,10 @@ const USERS = [
     email: "hung.nm215388@sis.hust.edu.vn",
     fullName: "Nguyễn Mạnh Hùng",
     phone: null,
-    roles: ["super-admin"], // bạn — MSSV 20215388
+    roles: ["super-admin"], 
   },
   {
-    email: "thanh.nd225402@sis.hust.edu.vn", // bảng không có email, suy ra theo quy ước
+    email: "thanh.nd225402@sis.hust.edu.vn", 
     fullName: "Nguyễn Đức Thành",
     phone: null,
     roles: ["user-manager"], // MSSV 20225402

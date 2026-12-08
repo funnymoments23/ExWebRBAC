@@ -750,7 +750,27 @@
   });
   const [submitting, setSubmitting] = useState(false);
   const [fieldErrors, setFieldErrors] = useState({});
+  const [catalog, setCatalog] = useState([]);
+  const [selected, setSelected] = useState(() => new Set(role?.permissions || []));
+  const [permLoading, setPermLoading] = useState(true);
+  const [initial] = useState(() => new Set(role?.permissions || []));  // để biết có thay đổi
 
+  useEffect( ()=>{
+    let cancelled = false;
+    (async ()=>{
+      try {
+        const res = api.get("/permissions");
+        if (cancelled) return;
+        setCatalog(res.data.data);
+      } catch {
+        if (!cancelled) setPermError(err.message);
+      } finally {
+        if (!cancelled) setPermLoading(true)
+      }
+    })();
+    return () => {cancelled = true}
+  },[])
+  
   async function handleSubmit(e) {
     e.preventDefault();
     if (submitting) return;

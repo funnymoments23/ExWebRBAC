@@ -925,6 +925,105 @@ function MyProfile ({me}) {
     </section>
   );
 }
+function AuditPage(){
+  const [items, setItems] = useState([]);
+  const [meta, setMeta] = useState(null);
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(10);
+  const [action, setAction] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+      let cancelled = false;
+      (async () => {
+        setLoading(true);
+        setError("");
+        try {
+          const params = { page, limit };
+          if (action) params.action = action;          // bỏ filter khi "" — giống cách RolesPage bỏ q
+          const res = await api.get("/audit-logs", { params });
+          if (!cancelled) {
+            setItems(res.data.data);
+            setMeta(res.data.meta);
+          }
+        } catch (err) {
+          if (!cancelled) setError(err.message);
+        } finally {
+          if (!cancelled) setLoading(false);
+        }
+      })();
+      return () => { cancelled = true; };
+    }, [page, limit, action]);
+
+  return (
+    <section className="users-page">
+      <div className="toolbar">
+        <label>Hiển thị
+          <select value={limit} onChange={(e) => { setLimit(Number(e.target.value)); setPage(1); }}>
+            <option value={5}>5</option>
+            <option value={10}>10</option>
+            <option value={20}>20</option>
+          </select>
+          / trang
+        </label>
+        <label>Lọc thao tác
+          <select value={action} onChange={(e) => { setAction(e.target.value); setPage(1); }}>
+            <option value="">Tất cả</option>
+            <option value="user.create">Tạo người dùng</option>
+            <option value="user.update">Sửa người dùng</option>
+            <option value="user.lock">Khóa người dùng</option>
+            <option value="user.unlock">Mở khóa người dùng</option>
+            <option value="user.delete">Xóa người dùng</option>
+            <option value="user.role.assign">Gán vai trò</option>
+            <option value="user.role.unassign">Gỡ vai trò</option>
+            <option value="role.create">Tạo vai trò</option>
+            <option value="role.update">Sửa vai trò</option>
+            <option value="role.delete">Xóa vai trò</option>
+            <option value="role.permissions.update">Đổi bộ quyền vai trò</option>
+          </select>
+        </label>
+      </div>
+
+      {loading ? (
+        <p>Đang tải…</p>
+      ) : error ? (
+        <p className="form-error">{error}</p>
+      ) : (
+        <>
+          <div className="table-wrap"><table className="users-table">
+            <thead>
+              <tr><th>Thời gian</th><th>Thao tác</th><th>Người thực hiện</th><th>Đối tượng</th><th>Chi tiết</th></tr>
+            </thead>
+            <tbody>
+              {items.map((a) => (
+                <tr key={a.id}>
+                  <td style={{ whiteSpace: "nowrap" }}>{new Date(a.createdAt).toLocaleString("vi-VN")}</td>
+                  <td><span className="chip">{a.action}</span></td>
+                  <td>{a.actorEmail}</td>
+                  <td title={a.targetId}>{a.targetType} …{a.targetId.slice(-6)}</td>
+                  <td title={JSON.stringify(a.meta)} style={{ maxWidth: 260, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                    {JSON.stringify(a.meta)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table></div>
+
+          {items.length === 0 && <p>Chưa có bản ghi nào.</p>}
+
+          <div className="pager">
+            <button type="button" disabled={page === 1} onClick={() => setPage(page - 1)}>Trước</button>
+            <span>Trang {meta.page} / {meta.totalPages} · {meta.totalItems} bản ghi</span>
+            <button type="button" disabled={page >= meta.totalPages} onClick={() => setPage(page + 1)}>Sau</button>
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
+
+
   // ===== 7. App =====
   function App() {
     const [toast, setToast] = useState(null);
@@ -994,10 +1093,12 @@ function MyProfile ({me}) {
 
     const canUsers = can(me, "users:read");
     const canRoles = can(me, "roles:read");
+    const canAudit = can(me, "audit:read");
 
     const views = {
       users: () => <UsersPage me={me} showToast={showToast} />,
       roles: () => <RolesPage me={me} showToast={showToast} />,
+      audit: () => <AuditPage />,
       profile: () => <MyProfile me={me} />,
     };
     const renderView = views[tab];
@@ -1021,6 +1122,11 @@ function MyProfile ({me}) {
           {canRoles && (
             <button type="button" className={tab === "roles" ? "active" : ""} onClick={() => setTab("roles")}>
               Vai trò
+            </button>
+          )}
+          {canAudit && (
+            <button type="button" className={tab === "audit" ? "active" : ""} onClick={() => setTab("audit")}>
+              Nhật ký
             </button>
           )}
           <button type="button" className={tab === "profile" ? "active" : ""} onClick={() => setTab("profile")}>

@@ -53,7 +53,7 @@
       .pager button:disabled { opacity: .5; cursor: not-allowed; }
       .toolbar input { padding: 4px 8px; border: 1px solid #d1d5db; border-radius: 6px; min-width: 220px; }
       .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.4); display: grid; place-items: center; z-index: 10; }
-      .modal { background: #fff; padding: 20px; border-radius: 12px; width: min(480px, 90vw); }
+      .modal { background: #fff; padding: 20px; border-radius: 12px; width: min(480px, 90vw); max-height: 90vh; overflow-y: auto; }
       .modal h2 { margin: 0 0 12px; font-size: 18px; }
       .modal form { display: grid; gap: 12px; }
       .modal form label { display: grid; gap: 6px; font-size: 14px; }
@@ -62,6 +62,10 @@
       .role-row { display: flex; align-items: center; gap: 8px; }
       .role-list { display: grid; gap: 6px; }
       .role-row input { width: auto; }   /* .modal input đang padding 8px cho input text */
+      .perm-group { display: grid; gap: 4px; margin-bottom: 8px; }
+      .modal form label.perm-row { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+      .perm-row input { width: auto; }
+      .hint { color: #6b7280; font-size: 13px; }
       .profile-card { background: #fff; padding: 20px; border-radius: 12px; max-width: 720px; }
       .profile-card dl { display: grid; grid-template-columns: 160px 1fr; gap: 8px 12px; }  /* hoặc dùng bảng */
       .chip { display: inline-block; padding: 2px 8px; margin: 2px; border-radius: 999px; background: #eef2ff; font-size: 12px; }
@@ -753,24 +757,36 @@
   const [catalog, setCatalog] = useState([]);
   const [selected, setSelected] = useState(() => new Set(role?.permissions || []));
   const [permLoading, setPermLoading] = useState(true);
+  const [permError, setPermError] = useState("");
   const [initial] = useState(() => new Set(role?.permissions || []));  // để biết có thay đổi
-
   useEffect( ()=>{
     let cancelled = false;
     (async ()=>{
       try {
-        const res = api.get("/permissions");
+        const res = await api.get("/permissions");
         if (cancelled) return;
         setCatalog(res.data.data);
-      } catch {
+      } catch (err) {
         if (!cancelled) setPermError(err.message);
       } finally {
-        if (!cancelled) setPermLoading(true)
+        if (!cancelled) setPermLoading(false)
       }
     })();
     return () => {cancelled = true}
   },[])
   
+  const togglePerm = (code) => {
+    if (isEdit && role.isSystem) return;
+    setSelected((prev) => {
+    const next = new Set(prev);
+    next.has(code) ? next.delete(code) : next.add(code);
+    return next;
+  });
+  }
+  const groups = catalog.reduce((acc, p) => {
+    (acc[p.resource] ||= []).push(p);
+    return acc;
+  }, {});
   async function handleSubmit(e) {
     e.preventDefault();
     if (submitting) return;
@@ -781,10 +797,20 @@
       name: form.name.trim(),
       description: form.description.trim() || null,
     };
-    if (!isEdit) payload.code = form.code.trim();
+    if (!isEdit) {
+      payload.code = form.code.trim();
+      payload.permissions = [...selected];
+    }
 
     try {
-      if (isEdit) await api.patch(`/roles/${role.id}`, payload);
+      if (isEdit) {
+        await api.patch(`/roles/${role.id}`, payload);
+        const changed =
+          [...selected].some((c) => !initial.has(c)) ||
+          [...initial].some((c) => !selected.has(c));
+        if (changed)
+          await api.put(`/roles/${role.id}/permissions`, { permissions: [...selected] });
+      }
       else await api.post("/roles", payload);
       showToast("success", isEdit ? "Đã cập nhật vai trò." : "Đã thêm vai trò.");
       onSaved();
@@ -835,7 +861,28 @@
               onChange={(e) => setForm({ ...form, description: e.target.value })}
             />
           </label>
-
+          <div className="perm-section">
+        <h4>Quyền</h4>
+        {permLoading && <p>Đang tải danh mục quyền…</p>}
+        {permError && <p className="form-error">{permError}</p>}
+        {isEdit && role.isSystem && (
+          <p className="hint">Vai trò hệ thống không thể đổi bộ quyền.</p>
+        )}
+        {Object.entries(groups).map(([resource, perms]) => (
+          <div className="perm-group" key={resource}>
+            <strong>{resource}</strong>
+            {perms.map((p) => (
+              <label className="perm-row" key={p.code}>
+                <input type="checkbox"
+                  checked={selected.has(p.code)}
+                  onChange={() => togglePerm(p.code)}
+                  disabled={isEdit && role.isSystem} />
+                {p.code}
+              </label>
+            ))}
+          </div>
+        ))}
+</div>
           <div className="modal-actions">
             <button type="button" onClick={onClose} disabled={submitting}>Hủy</button>
             <button type="submit" disabled={submitting}>

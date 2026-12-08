@@ -91,7 +91,10 @@
     <div id="root"></div>
     <script type="text/babel">
   // ===== 1. Hằng số =====
-  const API_BASE = "http://localhost:3001/api/v1";
+  const API_BASE =
+    location.hostname === "localhost" || location.hostname === "127.0.0.1"
+      ? "http://localhost:3001/api/v1"
+      : "https://rbac-api-v0ai.onrender.com/api/v1";
   const TOKEN_KEY = "rbac_token";
 
   // ===== 2. Token helpers =====

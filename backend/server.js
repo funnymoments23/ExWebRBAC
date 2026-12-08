@@ -27,6 +27,9 @@ app.use("/api/v1/users", require("./routes/users"));
 app.use("/api/v1/roles", require("./routes/roles"));
 app.use("/api/v1/permissions", require("./routes/permissions"));
 
+// Health check cho Render (phải trả 2xx)
+app.get("/health", (req, res) => res.json({ ok: true }));
+
 // 404 cho endpoint không tồn tại
 app.use((req, res) =>
   fail(res, 404, "ENDPOINT_NOT_FOUND", `Không có endpoint ${req.method} ${req.path}.`)
@@ -43,7 +46,6 @@ app.use((err, req, res, next) => {
     );
     return fail(res, 400, "VALIDATION_ERROR", "Dữ liệu đầu vào không hợp lệ.", details);
   }
-  app.get("/health", (req, res) => res.json({ ok: true }));
   if (err.code === 11000) {
     // Xác định trường bị trùng từ keyPattern để trả đúng mã lỗi
     if (err.keyPattern && err.keyPattern.email)
